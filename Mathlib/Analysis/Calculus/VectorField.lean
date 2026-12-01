@@ -27,7 +27,6 @@ In addition to comprehensive API on these two notions, the main results are the 
   is the Lie bracket of the pullbacks, when the second derivative is symmetric.
 * `VectorField.leibniz_identity_lieBracket` is the Leibniz
   identity `[U, [V, W]] = [[U, V], W] + [V, [U, W]]`.
-
 -/
 
 @[expose] public section
@@ -462,7 +461,6 @@ lemma leibniz_identity_lieBracket (hn : minSmoothness 𝕜 2 ≤ n) {U V W : E �
       lieBracket 𝕜 (lieBracket 𝕜 U V) W x + lieBracket 𝕜 V (lieBracket 𝕜 U W) x := by
   simp only [← lieBracketWithin_univ, ← contDiffWithinAt_univ] at hU hV hW ⊢
   exact leibniz_identity_lieBracketWithin hn uniqueDiffOn_univ (by simp) (mem_univ _) hU hV hW
-
 
 /-!
 ### The pullback of vector fields in a vector space

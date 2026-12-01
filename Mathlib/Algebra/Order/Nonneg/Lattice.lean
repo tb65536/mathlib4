@@ -9,7 +9,6 @@ public import Mathlib.Order.CompleteLatticeIntervals
 
 /-!
 # Lattice structures on the type of nonnegative elements
-
 -/
 
 @[expose] public section
@@ -50,7 +49,6 @@ protected noncomputable abbrev conditionallyCompleteLinearOrder [ConditionallyCo
   -- TODO: missing `Inhabited (Ici a)` instance
   haveI : Inhabited (Ici a) := ⟨a, le_rfl⟩
   inferInstanceAs <| ConditionallyCompleteLinearOrder (Ici a)
-
 
 /-- If `sSup ∅ ≤ a` then `{x : α // a ≤ x}` is a `ConditionallyCompleteLinearOrderBot`.
 
