@@ -37,17 +37,15 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 @[expose] public section
 
--- PRed
 namespace AbsoluteValue
 
 instance {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M]
     [Algebra L M] [IsScalarTower K L M] (v : AbsoluteValue M ℝ) :
-    IsScalarTower K L v.Completion := by
-  sorry
+    IsScalarTower K L v.Completion :=
+  .of_algebraMap_eq fun x ↦ by simp_rw [Completion.algebraMap_def, ← IsScalarTower.algebraMap_apply]
 
 end AbsoluteValue
 
--- todo: PR
 instance (K : Type*) [NormedField K] [CompleteSpace K] :
     CompleteSpace (WithAbs (NormedField.toAbsoluteValue K)) :=
   IsometryEquiv.completeSpace
@@ -184,19 +182,14 @@ theorem uniformContinuous_completion : UniformContinuous v.completion := uniform
 
 variable {v}
 
+@[simp]
 theorem completion_apply (x : v.Completion) : v.completion x = ‖x‖ :=
   rfl
 
 instance : v.completion.LiesOver v where
   under_eq := by
-    -- bad proof:
     ext x
-    have := Completion.norm_coe (WithAbs.toAbs v x)
-    simp at this
-    rw [under_apply, completion_apply]
-    convert Completion.norm_coe (WithAbs.toAbs v x)
-    rw [Completion.algebraMap_def]
-    rfl
+    simp [Completion.algebraMap_def, Completion.norm_coe, WithAbs.algebraMap_right_apply]
 
 instance : CompleteSpace (WithAbs v.completion) :=
   inferInstanceAs (CompleteSpace (WithAbs (NormedField.toAbsoluteValue v.Completion)))
@@ -219,10 +212,17 @@ instance [Module.Finite K L] [CompleteSpace (WithAbs v)] : (v.extension L).LiesO
   under_eq := by
     sorry
 
--- spectral norm stuff
+@[instance_reducible]
+noncomputable def LiesOver.normedSpace {K L : Type*} [Field K] [Field L] [Algebra K L]
+    (w : AbsoluteValue L ℝ) (v : AbsoluteValue K ℝ) [w.LiesOver v] : NormedSpace (WithAbs v) (WithAbs w) where
+  norm_smul_le x y := by
+    rw [Algebra.smul_def, norm_mul, WithAbs.algebraMap_left_apply, WithAbs.algebraMap_right_apply,
+        WithAbs.norm_toAbs_eq, ← under_apply, LiesOver.under_eq w v, ← WithAbs.norm_eq_apply_ofAbs]
+
 instance [Module.Finite K L] [CompleteSpace (WithAbs v)] :
     CompleteSpace (WithAbs (v.extension L)) := by
-  sorry
+  let : NormedSpace (WithAbs v) (WithAbs (v.extension L)) := LiesOver.normedSpace (v.extension L) v
+  exact Module.Finite.completeSpace_of_isModuleTopology (WithAbs v) (WithAbs (v.extension L))
 
 -- once you have extensions of absolute values on complete fields, the Artinian machinery
 -- let's you pick an arbitrary extension if desired
