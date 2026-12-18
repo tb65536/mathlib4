@@ -125,25 +125,20 @@ theorem IsPowMul.le_gelfandRadiusNormAux {F : Type*} [FunLike F L ℝ] [Seminorm
   · simp [hn]
   · grw [← hf x hn.pos, hC, map_pow, le_max_left C 1]
 
--- todo: do we really need hf_ext?
-theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal
-    {K L : Type*} [NormedField K] [Field L] [Algebra K L] [FiniteDimensional K L] [Normal K L]
-    {f : AlgebraNorm K L} (hf_pm : IsPowMul f) (hf_ext : ∀ x, f (algebraMap K L x) = ‖x‖) (x : L) :
+variable {K L} in
+theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal [Normal K L]
+    {F : Type*} [FunLike F L ℝ] [AlgebraNormClass F K L] {f : F} (hf_pm : IsPowMul f) (x : L) :
     gelfandRadiusNormAux K L x = ⨆ σ : Gal(L/K), f (σ x) := by
   let F x := ⨆ σ : Gal(L/K), f (σ x)
   change gelfandRadiusNormAux K L x = F x
-  have hf x n : f (x ^ n) = f x ^ n := by
-    by_cases hn : n = 0
-    · simpa [hn] using hf_ext 1
-    · exact hf_pm x (Nat.one_le_iff_ne_zero.mpr hn)
   have hF x n : F (x ^ n) = F x ^ n := by
-    simp_rw [F, map_pow, hf, Real.iSup_pow fun σ : Gal(L/K) ↦ apply_nonneg f (σ x)]
+    simp_rw [F, map_pow, hf_pm.map_pow, Real.iSup_pow fun σ : Gal(L/K) ↦ apply_nonneg f (σ x)]
   refine le_antisymm ?_ (ciSup_le fun σ ↦ ?_)
   · let P n := minpoly K (x ^ n)
     have hPs n : ((P n).map (algebraMap K L)).Splits := Normal.splits' (x ^ n)
     have hPd n : (P n).natDegree ≤ Module.finrank K L := minpoly.natDegree_le (x ^ n)
     sorry
-  · let fσ := f.comp σ.toAlgHom σ.injective
+  · let fσ := (AlgebraNorm.ofClass f).comp σ.toAlgHom σ.injective
     have hfσ : IsPowMul fσ := hf_pm.comp (IsPowMul.ofHom σ)
     exact hfσ.le_gelfandRadiusNormAux x
 
