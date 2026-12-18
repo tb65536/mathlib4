@@ -11,9 +11,6 @@ public import Mathlib.FieldTheory.Minpoly.Finite
 public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The Gelfand radius as an algebra norm
 
