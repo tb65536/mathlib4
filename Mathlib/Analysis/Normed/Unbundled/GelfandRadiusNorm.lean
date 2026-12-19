@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Matrix.GelfandRadius
 public import Mathlib.Analysis.Normed.Unbundled.AlgebraNorm
-public import Mathlib.FieldTheory.Minpoly.Finite
-public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.FieldTheory.Minpoly.Finite
+public import Mathlib.FieldTheory.Normal.Basic
+public import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # The Gelfand radius as an algebra norm
@@ -129,14 +130,35 @@ variable {K L} in
 theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal [Normal K L]
     {F : Type*} [FunLike F L ℝ] [AlgebraNormClass F K L] {f : F} (hf_pm : IsPowMul f) (x : L) :
     gelfandRadiusNormAux K L x = ⨆ σ : Gal(L/K), f (σ x) := by
-  let F x := ⨆ σ : Gal(L/K), f (σ x)
-  change gelfandRadiusNormAux K L x = F x
-  have hF x n : F (x ^ n) = F x ^ n := by
-    simp_rw [F, map_pow, hf_pm.map_pow, Real.iSup_pow fun σ : Gal(L/K) ↦ apply_nonneg f (σ x)]
+  let g x := ⨆ σ : Gal(L/K), f (σ x)
+  change gelfandRadiusNormAux K L x = g x
+  have hF x n : g (x ^ n) = g x ^ n := by
+    simp_rw [g, map_pow, hf_pm.map_pow, Real.iSup_pow fun σ : Gal(L/K) ↦ apply_nonneg f (σ x)]
   refine le_antisymm ?_ (ciSup_le fun σ ↦ ?_)
-  · let P n := minpoly K (x ^ n)
-    have hPs n : ((P n).map (algebraMap K L)).Splits := Normal.splits' (x ^ n)
-    have hPd n : (P n).natDegree ≤ Module.finrank K L := minpoly.natDegree_le (x ^ n)
+  · let P (y : L) := minpoly K y
+    let d y := (P y).natDegree
+    -- have hPm y : (P y).Monic := minpoly.monic (Algebra.IsIntegral.isIntegral y)
+    -- have hPs y : ((P y).map (algebraMap K L)).Splits := Normal.splits' y
+    have hPd y : d y ≤ Module.finrank K L := minpoly.natDegree_le y
+    have hPb y z (hz : z ∈ ((P y).map (algebraMap K L)).roots) : f z ≤ g y := by
+      obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' (Polynomial.mem_aroots.mp hz).2 -- add aeval_eq_zero_of_mem_aroots
+      exact Finite.le_ciSup (fun σ ↦ f (σ y)) σ
+    replace hPb y k : f (((P y).map (algebraMap K L)).coeff k) ≤ g y ^ (d y - k) * (d y).choose k := by
+      -- this ought to be much cleaner:
+      let : NormedCommRing L :=
+      { __ := (AlgebraNorm.ofClass f).toNormedRing
+        mul_comm := mul_comm }
+      have : NormOneClass L :=
+      { norm_one := hf_pm.map_one }
+      exact Polynomial.coeff_le_of_roots_le k (minpoly.monic (Algebra.IsIntegral.isIntegral y))
+        (Normal.splits' y) (hPb y)
+    replace hPb y : gelfandRadiusNormAux K L y ^ (P y).natDegree ≤
+        ∑ k ∈ Finset.range (d y), (d y).choose k * g y ^ (d y - k) * gelfandRadiusNormAux K L y ^ k := by
+      sorry
+    replace hPb y : gelfandRadiusNormAux K L y ≤ 2 ^ Module.finrank K L * g y := by
+      sorry
+    replace hPb n : gelfandRadiusNormAux K L x ^ n ≤ 2 ^ Module.finrank K L * g (x ^ n) := by
+      sorry
     sorry
   · let fσ := (AlgebraNorm.ofClass f).comp σ.toAlgHom σ.injective
     have hfσ : IsPowMul fσ := hf_pm.comp (IsPowMul.ofHom σ)
