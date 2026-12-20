@@ -128,47 +128,54 @@ theorem IsPowMul.le_gelfandRadiusNormAux {F : Type*} [FunLike F L ℝ] [Seminorm
 
 variable {K L} in
 theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal [Normal K L]
-    {F : Type*} [FunLike F L ℝ] [AlgebraNormClass F K L] {f : F} (hf_pm : IsPowMul f) (x : L) :
+    {F : Type*} [FunLike F L ℝ] [AlgebraNormClass F K L] {f : F} (hf : IsPowMul f) (x : L) :
     gelfandRadiusNormAux K L x = ⨆ σ : Gal(L/K), f (σ x) := by
-  let g x := ⨆ σ : Gal(L/K), f (σ x)
-  change gelfandRadiusNormAux K L x = g x
-  have hF x n : g (x ^ n) = g x ^ n := by
-    simp_rw [g, map_pow, hf_pm.map_pow, Real.iSup_pow fun σ : Gal(L/K) ↦ apply_nonneg f (σ x)]
-  refine le_antisymm ?_ (ciSup_le fun σ ↦ ?_)
-  · let P (y : L) := minpoly K y
-    let d y := (P y).natDegree
-    -- have hPm y : (P y).Monic := minpoly.monic (Algebra.IsIntegral.isIntegral y)
-    -- have hPs y : ((P y).map (algebraMap K L)).Splits := Normal.splits' y
-    have hPd y : d y ≤ Module.finrank K L := minpoly.natDegree_le y
-    have hPb y z (hz : z ∈ ((P y).map (algebraMap K L)).roots) : f z ≤ g y := by
-      obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' (Polynomial.mem_aroots.mp hz).2 -- add aeval_eq_zero_of_mem_aroots
-      exact Finite.le_ciSup (fun σ ↦ f (σ y)) σ
-    replace hPb y k : f (((P y).map (algebraMap K L)).coeff k) ≤ g y ^ (d y - k) * (d y).choose k := by
-      -- this ought to be much cleaner:
-      let : NormedCommRing L :=
-      { __ := (AlgebraNorm.ofClass f).toNormedRing
-        mul_comm := mul_comm }
-      have : NormOneClass L :=
-      { norm_one := hf_pm.map_one }
-      exact Polynomial.coeff_le_of_roots_le k (minpoly.monic (Algebra.IsIntegral.isIntegral y))
-        (Normal.splits' y) (hPb y)
-    replace hPb y : gelfandRadiusNormAux K L y ^ (P y).natDegree ≤
-        ∑ k ∈ Finset.range (d y), (d y).choose k * g y ^ (d y - k) * gelfandRadiusNormAux K L y ^ k := by
-      sorry
-    replace hPb y : gelfandRadiusNormAux K L y ≤ 2 ^ Module.finrank K L * g y := by
-      sorry
-    replace hPb n : gelfandRadiusNormAux K L x ^ n ≤ 2 ^ Module.finrank K L * g (x ^ n) := by
-      sorry
+  let F y := ⨆ σ : Gal(L/K), f (σ y)
+  let g := gelfandRadiusNormAux K L
+  change g x = F x
+  have hF y n : F (y ^ n) = F y ^ n := by simp [F, hf.map_pow, Real.iSup_pow]
+  have hg : IsPowMul g := isPowMul_gelfandRadiusNormAux K L
+  let P (y : L) := minpoly K y
+  let d y := (P y).natDegree
+  have hPm y : (P y).Monic := minpoly.monic (Algebra.IsIntegral.isIntegral y)
+  have hPa y : (P y).aeval y = 0 := minpoly.aeval K y
+  have hPs y : ((P y).map (algebraMap K L)).Splits := Normal.splits' y
+  have hPd y : d y ≤ Module.finrank K L := minpoly.natDegree_le y
+  have h y z (hz : z ∈ ((P y).map (algebraMap K L)).roots) : f z ≤ F y := by
+    obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' (Polynomial.mem_aroots.mp hz).2 -- add aeval_eq_zero_of_mem_aroots
+    exact Finite.le_ciSup (fun σ ↦ f (σ y)) σ
+  replace h y k : f (((P y).map (algebraMap K L)).coeff k) ≤ F y ^ (d y - k) * (d y).choose k := by
+    let : NormedCommRing L :=
+    { __ := (RingNorm.ofClass f).toNormedRing
+      __ := ‹Field L› }
+    have : NormOneClass L :=
+    { norm_one := hf.map_one }
+    exact Polynomial.coeff_le_of_roots_le k (hPm y) (hPs y) (h y)
+  replace h y k : g (algebraMap K L ((P y).coeff k)) ≤ F y ^ (d y - k) * (d y).choose k := by
+    specialize h y k
+    simpa [Algebra.algebraMap_eq_smul_one, map_smul_eq_mul, IsPowMul.map_one, hf, hg] using h
+  replace h y : 2 * g y ^ d y ≤ (g y + F y) ^ d y := by
+    specialize hPa y
+    simp_rw [Polynomial.aeval_eq_sum_range, Finset.sum_range_succ, (hPm y).coeff_natDegree,
+      one_smul, Algebra.smul_def', mul_comm, add_eq_zero_iff_eq_neg'] at hPa
+    grw [add_pow, Finset.sum_range_succ, tsub_self, pow_zero, mul_one, Nat.choose_self,
+      Nat.cast_one, mul_one, two_mul, add_le_add_iff_right, ← hg.map_pow, hPa, map_neg_eq_map,
+      Finset.map_sum_le_sum, map_mul_le_mul, h]
+    simp [hg.map_pow, mul_assoc, d]
+  replace h y : g y ≤ 2 ^ Module.finrank K L * F y := by
+    specialize h y
+    grw [← hPd y]
     sorry
-  · let fσ := (AlgebraNorm.ofClass f).comp σ.toAlgHom σ.injective
-    have hfσ : IsPowMul fσ := hf_pm.comp (IsPowMul.ofHom σ)
-    exact hfσ.le_gelfandRadiusNormAux x
-
-  -- roots of `P n` are `σ (x ^ n) = σ x ^ n` for `σ : Gal(L/K)`
-  -- thus, if `y` is a root of `P n`, then `f y ≤ r ^ n`
-  -- this gives a bound on the coefficients of `P n`
-  -- now that `P n (x ^ n) = 0` and apply `gelfandRadiusNorm`
-  -- moving the lower order terms over, we get `gelfandRadiusNorm x ^ (n * d) ≤ ...`
+  replace h (n : ℕ) : g x ≤ 2 ^ (Module.finrank K L / n : ℝ) * F x := by
+    specialize h (x ^ n)
+    sorry
+  replace h : g x ≤ F x :=
+    ge_of_tendsto' (by simpa using (((Real.continuous_const_rpow).tendsto' 0 1 (Real.rpow_zero 2)).comp
+      (tendsto_const_div_atTop_nhds_zero_nat _)).mul_const (F x)) h
+  refine le_antisymm h (ciSup_le fun σ ↦ ?_)
+  let fσ := (AlgebraNorm.ofClass f).comp σ.toAlgHom σ.injective
+  have hfσ : IsPowMul fσ := hf.comp (IsPowMul.ofHom σ)
+  exact hfσ.le_gelfandRadiusNormAux x
 
 end
 
