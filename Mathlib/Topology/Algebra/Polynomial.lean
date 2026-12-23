@@ -154,7 +154,7 @@ section Roots
 
 open Polynomial NNReal
 
-variable {F K : Type*} [CommRing F] [NormedCommRing K] [IsDomain K] [NormOneClass K]
+variable {F K : Type*} [CommRing F] [SeminormedCommRing K] [IsDomain K]
 
 /-- Nonzero polynomials are nonzero away from a codiscrete set. -/
 lemma eventually_eval_ne_zero_codiscrete [IsDomain F] [TopologicalSpace F] [T1Space F]
@@ -171,6 +171,8 @@ theorem eq_one_of_roots_le {p : F[X]} {f : F →+* K} {B : ℝ} (hB : B < 0) (h1
     rw [← h1.natDegree_map f, Splits.natDegree_eq_card_roots h2] at hB
     obtain ⟨z, hz⟩ := card_pos_iff_exists_mem.mp hB.pos
     exact le_trans (norm_nonneg _) (h3 z hz))
+
+variable [NormOneClass K]
 
 theorem coeff_le_of_roots_le {p : F[X]} {f : F →+* K} {B : ℝ} (i : ℕ) (h1 : p.Monic)
     (h2 : Splits (p.map f)) (h3 : ∀ z ∈ (map f p).roots, ‖z‖ ≤ B) :
@@ -193,10 +195,10 @@ theorem coeff_le_of_roots_le {p : F[X]} {f : F →+* K} {B : ℝ} (i : ℕ) (h1 
   obtain ⟨_, ⟨s, hs, rfl⟩, rfl⟩ := hr
   rw [mem_powersetCard] at hs
   lift B to ℝ≥0 using hB
-  classical
-  grw [Finset.prod_multiset_count, Finset.norm_prod_le, norm_pow_le,
-    h3 _ (mem_of_le hs.1 (by simp_all)), Finset.prod_pow_eq_pow_sum,
-    sum_count_eq_card (by simp), hs.2]
+  grw [← coe_nnNorm, ← NNReal.coe_pow, NNReal.coe_le_coe, Multiset.nnNorm_prod_le]
+  refine (prod_le_pow_card _ B fun x hx => ?_).trans_eq (by rw [card_map, hs.2])
+  obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hx
+  exact h3 z (mem_of_le hs.1 hz)
 
 /-- The coefficients of the monic polynomials of bounded degree with bounded roots are
 uniformly bounded. -/

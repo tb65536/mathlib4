@@ -145,15 +145,11 @@ theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal [Normal K L]
     obtain ⟨σ, rfl⟩ := minpoly.exists_algEquiv_of_root' (Polynomial.mem_aroots.mp hz).2 -- add aeval_eq_zero_of_mem_aroots
     exact Finite.le_ciSup (fun σ ↦ f (σ y)) σ
   replace h y k : f (((P y).map (algebraMap K L)).coeff k) ≤ F y ^ (d y - k) * (d y).choose k := by
-    let : NormedCommRing L :=
-    { __ := (RingNorm.ofClass f).toNormedRing
-      __ := ‹Field L› }
-    have : NormOneClass L :=
-    { norm_one := hf.map_one }
+    let : NormedCommRing L := { __ := (RingNorm.ofClass f).toNormedRing, __ := ‹Field L› }
+    have : NormOneClass L := { norm_one := hf.map_one }
     exact Polynomial.coeff_le_of_roots_le k (hPm y) (hPs y) (h y)
   replace h y k : g (algebraMap K L ((P y).coeff k)) ≤ F y ^ (d y - k) * (d y).choose k := by
-    specialize h y k
-    simpa [Algebra.algebraMap_eq_smul_one, map_smul_eq_mul, IsPowMul.map_one, hf, hg] using h
+    simpa [Algebra.algebraMap_eq_smul_one, map_smul_eq_mul, IsPowMul.map_one, hf, hg] using h y k
   replace h y : 2 * g y ^ d y ≤ (g y + F y) ^ d y := by
     specialize hPa y
     simp_rw [Polynomial.aeval_eq_sum_range, Finset.sum_range_succ, (hPm y).coeff_natDegree,
