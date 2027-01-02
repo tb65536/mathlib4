@@ -37,6 +37,42 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 @[expose] public section
 
+section modtop
+
+lemma discreteTopology_of_isNormableSpace (𝕜 E : Type*) [NormedField 𝕜] [DiscreteTopology 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E]
+    [IsNormableSpace 𝕜 E] [FiniteDimensional 𝕜 E] : DiscreteTopology E := by
+  nontriviality E
+  let : NormedAddCommGroup E := IsNormableSpace.toNormedAddCommGroup 𝕜 E
+  let : NormedSpace 𝕜 E := IsNormableSpace.toNormedSpace 𝕜 E
+  rw [discreteTopology_iff_isOpen_singleton_zero]
+  obtain ⟨x, hx⟩ := exists_ne (0 : E)
+  let S : Submodule 𝕜 E := 𝕜 ∙ x
+  have : DiscreteTopology S :=
+    (ContinuousLinearEquiv.toSpanNonzeroSingleton 𝕜 x hx).toHomeomorph.discreteTopology
+  have : IsClosed (S : Set E) := S.toAddSubgroup.isClosed_of_discreteTopology
+  have : Module.finrank 𝕜 (E ⧸ S) < Module.finrank 𝕜 E := by
+    rw [S.finrank_quotient, finrank_span_singleton hx]
+    simp [Module.finrank_pos]
+  have : DiscreteTopology (E ⧸ S) := discreteTopology_of_isNormableSpace 𝕜 (E ⧸ S)
+  have hS : IsOpen (S : Set E) := QuotientAddGroup.discreteTopology_iff.mp ‹_›
+  simpa using hS.isOpenMap_subtypeVal _ (isOpen_discrete {(0 : S)})
+termination_by Module.finrank 𝕜 E
+
+lemma isModuleTopology_of_isNormableSpace (𝕜 E : Type*) [NormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E]
+    [IsNormableSpace 𝕜 E] [FiniteDimensional 𝕜 E] : IsModuleTopology 𝕜 E := by
+  rcases NormedField.discreteTopology_or_nontriviallyNormedField 𝕜 with h | ⟨_, rfl⟩
+  · let : DiscreteTopology 𝕜 := h
+    let : DiscreteTopology E := discreteTopology_of_isNormableSpace 𝕜 E
+    exact IsModuleTopology.of_continuous_id
+      (@continuous_of_discreteTopology E _ inferInstance E (moduleTopology 𝕜 E) id)
+  · let : SeminormedAddCommGroup E := IsNormableSpace.toSeminormedAddCommGroup 𝕜 E
+    let : NormedSpace 𝕜 E := IsNormableSpace.toNormedSpace 𝕜 E
+    exact isModuleTopologyOfFiniteDimensional
+
+end modtop
+
 namespace AbsoluteValue
 
 instance {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M]
@@ -55,66 +91,6 @@ instance (K : Type*) [NormedField K] [CompleteSpace K] :
 open TensorProduct
 
 namespace AbsoluteValue
-
-section modtop
-
-instance isModuleTopology_of_isNormableSpace
-    (𝕜 E : Type*)
-    [NormedField 𝕜] [CompleteSpace 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    [T2Space E] [IsNormableSpace 𝕜 E]
-    [FiniteDimensional 𝕜 E] :
-    IsModuleTopology 𝕜 E := by
-  classical
-  let : SeminormedAddCommGroup E := IsNormableSpace.toSeminormedAddCommGroup 𝕜 E
-  let : NormedSpace 𝕜 E := IsNormableSpace.toNormedSpace 𝕜 E
-  rcases NormedField.discreteTopology_or_nontriviallyNormedField 𝕜 with h | ⟨_, rfl⟩
-  · let : DiscreteTopology 𝕜 := h
-    -- In the trivial-norm case, prove that E is discrete.
-    have gap : ∀ (S : Submodule 𝕜 E), S.FG →
-        ∃ r : ℝ, 0 < r ∧ ∀ y ∈ S, y ≠ 0 → r ≤ ‖y‖ := by
-      intro S hS
-      induction S, hS using Submodule.fg_sup_span_induction with
-      | bot =>
-          exact ⟨1, zero_lt_one, by simp⟩
-      | sup S x hS ih =>
-          obtain ⟨r, hr, hgap⟩ := ih
-          by_cases hx : x ∈ S
-          · have heq : S ⊔ 𝕜 ∙ x = S :=
-              sup_eq_left.mpr ((Submodule.span_singleton_le_iff_mem _ _).mpr hx)
-            exact ⟨r, hr, by simpa only [heq] using hgap⟩
-          · let : DiscreteTopology S := DiscreteTopology.of_forall_le_norm hr
-              (fun y hy ↦ hgap y y.property (by simpa using hy))
-            have hclosed : IsClosed (S : Set E) :=
-              AddSubgroup.isClosed_of_discreteTopology (U := S.toAddSubgroup)
-            obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hclosed.isOpen_compl x hx
-            refine ⟨min r ε, lt_min hr hε, ?_⟩
-            intro y hy hy0
-            obtain ⟨s, hs, z, hz, rfl⟩ := Submodule.mem_sup.mp hy
-            obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hz
-            rcases eq_or_ne a 0 with rfl | ha
-            · simpa only [zero_smul, add_zero] using
-                (min_le_left r ε).trans (hgap s hs (by simpa using hy0))
-            · apply (min_le_right r ε).trans
-              by_contra! hlt
-              have heq : -(a⁻¹ • s) - x = -(a⁻¹ • (s + a • x)) := by
-                simp [smul_add, smul_smul, inv_mul_cancel₀ ha,
-                  sub_eq_add_neg, add_comm]
-              have hdist : dist (-(a⁻¹ • s)) x = ‖s + a • x‖ := by
-                rw [dist_eq_norm, heq, norm_neg, norm_smul,
-                  NormedDivisionRing.norm_eq_one_iff_ne_zero_of_discrete.mpr
-                    (inv_ne_zero ha),
-                  one_mul]
-              exact hball (by simpa only [Metric.mem_ball, hdist] using hlt)
-                (S.neg_mem (S.smul_mem (a⁻¹) hs))
-    obtain ⟨r, hr, hgap⟩ := gap ⊤ (Module.Finite.fg_top (R := 𝕜) (M := E))
-    let : DiscreteTopology E :=
-      DiscreteTopology.of_forall_le_norm hr (fun y hy ↦ hgap y trivial hy)
-    exact IsModuleTopology.of_continuous_id
-      (@continuous_of_discreteTopology E _ inferInstance E (moduleTopology 𝕜 E) id)
-  · exact isModuleTopologyOfFiniteDimensional
-
-end modtop
 
 section algebra
 
@@ -140,7 +116,8 @@ instance [Module.Finite K L] : Module.Finite v.Completion w.Completion := by
   have hS : S.FG :=
     (Submodule.FG.of_finite (N := f.range)).span
   have hclosed : IsClosed (S : Set w.Completion) := by
-    have := Module.Finite.iff_fg.mpr hS
+    rw [← Module.Finite.iff_fg] at hS
+    have := isModuleTopology_of_isNormableSpace v.Completion S
     apply Submodule.isClosed_of_finite_of_isModuleTopology
   have htop : S = ⊤ := by
     apply Submodule.eq_top_iff'.mpr
