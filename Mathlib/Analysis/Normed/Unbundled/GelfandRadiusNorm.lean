@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Unbundled.AlgebraNorm
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Minpoly.Finite
 public import Mathlib.FieldTheory.Normal.Basic
+public import Mathlib.FieldTheory.Normal.Closure
 public import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -127,7 +128,7 @@ theorem IsPowMul.le_gelfandRadiusNormAux {F : Type*} [FunLike F L ℝ] [Seminorm
   · grw [← hf x hn.pos, hC, map_pow, le_max_left C 1]
 
 variable {K L} in
-theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal [Normal K L]
+theorem gelfandRadiusNormAux_eq_iSup_of_finiteDimensional_normal [Normal K L]
     {F : Type*} [FunLike F L ℝ] [AlgebraNormClass F K L] {f : F} (hf : IsPowMul f) (x : L) :
     gelfandRadiusNormAux K L x = ⨆ σ : Gal(L/K), f (σ x) := by
   let F y := ⨆ σ : Gal(L/K), f (σ y)
@@ -161,7 +162,9 @@ theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal [Normal K L]
   replace h y : g y ≤ 2 ^ Module.finrank K L * F y := by
     specialize h y
     grw [← hPd y]
-    sorry
+    · sorry
+    · norm_num
+    · sorry
   replace h (n : ℕ) : g x ≤ 2 ^ (Module.finrank K L / n : ℝ) * F x := by
     specialize h (x ^ n)
     sorry
@@ -361,6 +364,40 @@ theorem isPowMul_gelfandRadiusNorm : IsPowMul (gelfandRadiusNorm K L) := by
   · rw [gelfandRadiusNorm_eq_zero hx, gelfandRadiusNorm_eq_zero, zero_pow (by grind)]
     contrapose hx
     exact hx.of_pow hk
+
+variable {K L} in
+theorem IsPowMul.le_gelfandRadiusNorm {F : Type*} [FunLike F L ℝ] [SeminormClass F K L]
+    {f : F} (hf : IsPowMul f) {x : L} (hx : IsIntegral K x) : f x ≤ gelfandRadiusNorm K L x := by
+  have : FiniteDimensional K K⟮x⟯ := adjoin.finiteDimensional hx
+  rw [hx.gelfandRadiusNorm_eq]
+  let g := (Seminorm.ofClass f).comp K⟮x⟯.val.toLinearMap
+  have hg : IsPowMul g := hf.comp (.ofHom K⟮x⟯.val)
+  exact hg.le_gelfandRadiusNormAux (AdjoinSimple.gen K x)
+
+variable {K L} in
+theorem gelfandRadiusNorm_eq_iSup_of_finiteDimensional_normal [Normal K L]
+    {F : Type*} [FunLike F L ℝ] [AlgebraNormClass F K L] {f : F} (hf : IsPowMul f) (x : L) :
+    gelfandRadiusNorm K L x = ⨆ σ : Gal(L/K), f (σ x) := by
+  have h1 (σ : Gal(L/K)) : f (σ x) ≤ gelfandRadiusNorm K L x := by
+    let fσ := (AlgebraNorm.ofClass f).comp σ.toAlgHom σ.injective
+    have hfσ : IsPowMul fσ := hf.comp (IsPowMul.ofHom σ)
+    exact hfσ.le_gelfandRadiusNorm (Algebra.IsIntegral.isIntegral x)
+  have h2 : BddAbove (Set.range fun σ : Gal(L/K) ↦ f (σ x)) := by
+    refine ⟨gelfandRadiusNorm K L x, ?_⟩
+    rintro - ⟨σ, rfl⟩
+    exact h1 σ
+  refine le_antisymm ?_ (ciSup_le h1)
+  let E : IntermediateField K L := IntermediateField.normalClosure K K⟮x⟯ L
+  let f' : AlgebraNorm K E := (AlgebraNorm.ofClass f).restriction E.toSubalgebra
+  have hf' : IsPowMul f' := hf.comp (.ofHom E.subtype)
+  let x' : E := ⟨x, sorry⟩
+  have hx' : algebraMap E L x' = x := rfl
+  have := gelfandRadiusNormAux_eq_iSup_of_finiteDimensional_normal hf' x'
+  rw [E.gelfandRadiusNorm_eq x x' rfl,
+    gelfandRadiusNormAux_eq_iSup_of_finiteDimensional_normal hf']
+  refine ciSup_le fun σ ↦ le_ciSup_of_le h2 (σ.liftNormal L) ?_
+  rw [← hx', AlgEquiv.liftNormal_commutes]
+  rfl
 
 end gelfandRadiusNorm
 
