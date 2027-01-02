@@ -18,7 +18,7 @@ are irreducible, and uniquely determined by their defining property.
 
 @[expose] public section
 
-open Polynomial Set Function minpoly
+open Polynomial Set Function
 
 namespace minpoly
 
@@ -66,7 +66,7 @@ See also `minpoly.isIntegrallyClosed_dvd` which relaxes the assumptions on `A` i
 stronger assumptions on `B`. -/
 theorem dvd {p : A[X]} (hp : Polynomial.aeval x p = 0) : minpoly A x ∣ p := by
   by_cases hp0 : p = 0
-  · simp only [hp0, dvd_zero]
+  · simp [hp0]
   have hx : IsIntegral A x := IsAlgebraic.isIntegral ⟨p, hp0, hp⟩
   rw [← modByMonic_eq_zero_iff_dvd (monic hx)]
   by_contra hnz
@@ -201,7 +201,7 @@ theorem neg {B : Type*} [Ring B] [Algebra A B] (x : B) :
       have H := minpoly.min A x qmo.neg_one_pow_natDegree_mul_comp_neg_X this
       simp_all
   · rw [minpoly.eq_zero hx, minpoly.eq_zero, zero_comp]
-    · simp only [natDegree_zero, pow_zero, mul_zero]
+    · simp
     · exact IsIntegral.neg_iff.not.mpr hx
 
 theorem map_eq_of_equiv_equiv {R S T : Type*} [CommRing R] [IsDomain R] [Ring S] [Ring T]
@@ -332,7 +332,8 @@ lemma minpoly_algEquiv_toLinearMap (σ : L ≃ₐ[K] L) (hσ : IsOfFinOrder σ) 
   · intro q hq hs
     rw [degree_eq_natDegree hq.ne_zero, degree_X_pow_sub_C hσ.orderOf_pos, Nat.cast_le, ← not_lt]
     intro H
-    rw [aeval_eq_sum_range' H, ← Fin.sum_univ_eq_sum_range] at hs
+    rw [aeval_eq_sum_range' (degree_le_natDegree.trans_lt <| mod_cast H),
+      ← Fin.sum_univ_eq_sum_range] at hs
     simp_rw [← AlgEquiv.pow_toLinearMap] at hs
     apply hq.ne_zero
     simpa using Fintype.linearIndependent_iff.mp
