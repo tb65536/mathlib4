@@ -11,9 +11,6 @@ public import Mathlib.Algebra.Polynomial.Identities
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Nilpotency in polynomial rings.
 
@@ -79,7 +76,7 @@ protected lemma isNilpotent_iff :
     IsNilpotent P ↔ ∀ i, IsNilpotent (coeff P i) := by
   refine
     ⟨P.recOnHorner (by simp) (fun p r hp₀ _ hp hpr i ↦ ?_) (fun p _ hnp hpX i ↦ ?_), fun h ↦ ?_⟩
-  · rw [← sum_monomial_eq P]
+  · rw [← P.sum_coeff_monomial]
     exact isNilpotent_sum (fun i _ ↦ by simpa only [isNilpotent_monomial_iff] using h i)
   · have hr : IsNilpotent (C r) := by
       obtain ⟨k, hk⟩ := hpr
@@ -116,7 +113,7 @@ See also `Polynomial.isUnit_iff_coeff_isUnit_isNilpotent`.
 -/
 theorem isUnit_of_coeff_isUnit_isNilpotent (hunit : IsUnit (P.coeff 0))
     (hnil : ∀ i, i ≠ 0 → IsNilpotent (P.coeff i)) : IsUnit P := by
-  induction h : P.natDegree using Nat.strong_induction_on generalizing P with | _ k hind
+  induction h : P.natDegree using Nat.strong_induction_on generalizing P with | ind k hind
   by_cases hdeg : P.natDegree = 0
   · rw [eq_C_of_natDegree_eq_zero hdeg]
     exact hunit.map C

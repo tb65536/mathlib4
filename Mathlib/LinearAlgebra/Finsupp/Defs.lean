@@ -25,6 +25,11 @@ In this file we define `LinearMap` versions of various maps:
 * `Finsupp.restrictDom`: `Finsupp.filter` as a linear map to `Finsupp.supported s`;
 * `Finsupp.lmapDomain`: a linear map version of `Finsupp.mapDomain`;
 
+## References
+
+* {cite "Lorenz2008"}[F. Lorenz, _Algebra: Volume II: Fields with Structure, Algebras and Advanced
+  Topics_]
+
 ## Tags
 
 function with finite support, module, linear algebra
@@ -36,7 +41,7 @@ assert_not_exists Submodule
 
 noncomputable section
 
-open Set LinearMap
+open LinearMap
 
 namespace Finsupp
 
@@ -310,14 +315,7 @@ end Prod
 
 end Finsupp
 
-variable {R : Type*} {M : Type*} {N : Type*}
-variable [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-
-open Finsupp
-
 section
-
-variable (R)
 
 /-- If `Subsingleton R`, then `M ≃ₗ[R] ι →₀ R` for any type `ι`. -/
 @[simps]
@@ -328,7 +326,7 @@ def Module.subsingletonEquiv (R M ι : Type*) [Semiring R] [Subsingleton R] [Add
   left_inv m :=
     have := Module.subsingleton R M
     Subsingleton.elim _ _
-  right_inv f := by simp only [eq_iff_true_of_subsingleton]
+  right_inv f := by simp [eq_iff_true_of_subsingleton]
   map_add' _ _ := (add_zero 0).symm
   map_smul' r _ := (smul_zero r).symm
 
@@ -362,7 +360,7 @@ variable {ι}
 /-- If `M` is an `R`-module and `ι` is a nonempty type, then every additive endomorphism
 of `ι →₀ M` that commutes with all `R`-endomorphisms of `ι →₀ M` comes from an additive
 endomorphism of `M` that commutes with all `R`-endomorphisms of `M`.
-See (15) in F4 of §28 on p.131 of [Lorenz2008]. -/
+See (15) in F4 of §28 on p.131 of {cite "Lorenz2008"}[Lorenz 2008]. -/
 @[simps!] noncomputable def ringEquivEndFinsupp (i : ι) :
     End (End R M) M ≃+* End (End R (ι →₀ M)) (ι →₀ M) where
   __ := ringHomEndFinsupp ι

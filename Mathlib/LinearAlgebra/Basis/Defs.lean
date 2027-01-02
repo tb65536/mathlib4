@@ -64,7 +64,7 @@ universe u
 open Function Set Submodule Finsupp
 
 variable {ι : Type*} {ι' : Type*} {R : Type*}
-variable {M : Type*} {M' M'' : Type*}
+variable {M : Type*} {M' : Type*}
 
 namespace Module
 
@@ -128,7 +128,7 @@ theorem repr_self : b.repr (b i) = Finsupp.single i 1 :=
   LinearEquiv.apply_symm_apply _ _
 
 theorem repr_self_apply (j) [Decidable (i = j)] : b.repr (b i) j = if i = j then 1 else 0 := by
-  rw [repr_self, Finsupp.single_apply]
+  classical simp [repr_self, Finsupp.single_apply, eq_comm]
 
 @[simp]
 theorem repr_symm_apply (v) : b.repr.symm v = Finsupp.linearCombination R b v :=
@@ -209,8 +209,6 @@ end Reindex
 end Basis
 
 section Fintype
-
-open Fintype
 
 /-- A module over `R` with a finite basis is linearly equivalent to functions from its basis to `R`.
 -/
@@ -378,7 +376,7 @@ See also `Basis.algebraMapCoeffs` for the case where `f` is equal to `algebraMap
 -/
 @[simps +simpRhs]
 def mapCoeffs (h : ∀ (c) (x : M), f c • x = c • x) : Basis ι R' M := by
-  letI : Module R' R := Module.compHom R (↑f.symm : R' →+* R)
+  letI : Module R' R := Module.compHom R f.symm.toRingHom
   haveI : IsScalarTower R' R M :=
     { smul_assoc := fun x y z => by
         change (f.symm x * y) • z = x • (y • z)
@@ -499,7 +497,7 @@ This definition is parameterized over an extra `Semiring S`,
 such that `SMulCommClass R S M'` holds.
 If `R` is commutative, you can set `S := R`; if `R` is not commutative,
 you can recover an `AddEquiv` by setting `S := ℕ`.
-See library note [bundled maps over different rings].
+See {library_note}`bundled maps over different rings`.
 -/
 def constr : (ι → M') ≃ₗ[S] M →ₗ[R] M' where
   toFun f := (Finsupp.linearCombination R id).comp <| Finsupp.lmapDomain R R f ∘ₗ ↑b.repr
